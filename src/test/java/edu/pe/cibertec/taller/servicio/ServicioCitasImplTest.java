@@ -1,6 +1,7 @@
 package edu.pe.cibertec.taller.servicio;
 
 import edu.pe.cibertec.taller.excepcion.EspecialidadIncorrectaException;
+import edu.pe.cibertec.taller.excepcion.HorarioNoPermitidoException;
 import edu.pe.cibertec.taller.excepcion.MecanicoNoEncontradoException;
 import edu.pe.cibertec.taller.modelo.Cita;
 import edu.pe.cibertec.taller.modelo.EstadoCita;
@@ -140,5 +141,121 @@ class ServicioCitasImplTest {
 		);
 
 		verify(repositorioCitas, never()).save(any(Cita.class));
+	}
+
+	@Test
+	@DisplayName("Una reparacion de motor a las 07:00 se rechaza")
+	void agendarReparacionMotor0700() {
+
+		// Arrange
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre("Keiko Vega");
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		when(repositorioMecanicos.findById(1L))
+				.thenReturn(Optional.of(mecanico));
+
+		// Act + Assert
+		assertThrows(
+				HorarioNoPermitidoException.class,
+				() -> servicioCitas.agendarCita(
+						1L,
+						"VEG-711",
+						TipoServicio.REPARACION_MOTOR,
+						LocalDateTime.of(2026,9,11,7,0)
+				)
+		);
+
+		verify(repositorioCitas, never()).save(any());
+	}
+
+	@Test
+	@DisplayName("Una reparacion de motor a las 08:00 se acepta")
+	void agendarReparacionMotor0800() {
+
+		// Arrange
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre("Keiko Vega");
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		when(repositorioMecanicos.findById(1L))
+				.thenReturn(Optional.of(mecanico));
+
+		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA))
+				.thenReturn(List.of());
+
+		when(repositorioCitas.save(any(Cita.class)))
+				.thenAnswer(i -> i.getArgument(0));
+
+		// Act
+		Cita cita = servicioCitas.agendarCita(
+				1L,
+				"VEG-711",
+				TipoServicio.REPARACION_MOTOR,
+				LocalDateTime.of(2026,9,11,8,0));
+
+		// Assert
+		assertEquals(EstadoCita.PROGRAMADA, cita.getEstado());
+		verify(repositorioCitas).save(any(Cita.class));
+	}
+
+	@Test
+	@DisplayName("Una reparacion de motor a las 11:00 se acepta")
+	void agendarReparacionMotor1100() {
+
+		// Arrange
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre("Keiko Vega");
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		when(repositorioMecanicos.findById(1L))
+				.thenReturn(Optional.of(mecanico));
+
+		when(repositorioCitas.findByMecanicoIdAndEstado(1L, EstadoCita.PROGRAMADA))
+				.thenReturn(List.of());
+
+		when(repositorioCitas.save(any(Cita.class)))
+				.thenAnswer(i -> i.getArgument(0));
+
+		// Act
+		Cita cita = servicioCitas.agendarCita(
+				1L,
+				"VEG-711",
+				TipoServicio.REPARACION_MOTOR,
+				LocalDateTime.of(2026,9,11,11,0));
+
+		// Assert
+		assertEquals(EstadoCita.PROGRAMADA, cita.getEstado());
+		verify(repositorioCitas).save(any(Cita.class));
+	}
+
+	@Test
+	@DisplayName("Una reparacion de motor a las 12:00 se rechaza")
+	void agendarReparacionMotor1200() {
+
+		// Arrange
+		Mecanico mecanico = new Mecanico();
+		mecanico.setId(1L);
+		mecanico.setNombre("Keiko Vega");
+		mecanico.setEspecialidad(TipoServicio.REPARACION_MOTOR);
+
+		when(repositorioMecanicos.findById(1L))
+				.thenReturn(Optional.of(mecanico));
+
+		// Act + Assert
+		assertThrows(
+				HorarioNoPermitidoException.class,
+				() -> servicioCitas.agendarCita(
+						1L,
+						"VEG-711",
+						TipoServicio.REPARACION_MOTOR,
+						LocalDateTime.of(2026,9,11,12,0)
+				)
+		);
+
+		verify(repositorioCitas, never()).save(any());
 	}
 }
