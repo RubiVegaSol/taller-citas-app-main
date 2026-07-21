@@ -1,12 +1,10 @@
 package edu.pe.cibertec.taller.servicio;
 
+import edu.pe.cibertec.taller.excepcion.CitaNoCancelableException;
 import edu.pe.cibertec.taller.excepcion.EspecialidadIncorrectaException;
 import edu.pe.cibertec.taller.excepcion.HorarioNoPermitidoException;
 import edu.pe.cibertec.taller.excepcion.MecanicoNoEncontradoException;
-import edu.pe.cibertec.taller.modelo.Cita;
-import edu.pe.cibertec.taller.modelo.EstadoCita;
-import edu.pe.cibertec.taller.modelo.Mecanico;
-import edu.pe.cibertec.taller.modelo.TipoServicio;
+import edu.pe.cibertec.taller.modelo.*;
 import edu.pe.cibertec.taller.repositorio.RepositorioCitas;
 import edu.pe.cibertec.taller.repositorio.RepositorioMecanicos;
 import edu.pe.cibertec.taller.servicio.impl.ServicioCitasImpl;
@@ -257,5 +255,82 @@ class ServicioCitasImplTest {
 		);
 
 		verify(repositorioCitas, never()).save(any());
+	}
+
+	@Test
+	@DisplayName("Cancelar exactamente con 24 horas no genera penalidad")
+	void cancelarCon24Horas() {
+
+		// Arrange
+		when(proveedorFechaHora.ahora())
+				.thenReturn(LocalDateTime.of(2026,9,10,10,0));
+
+		Cita cita = new Cita();
+		cita.setId(1L);
+		cita.setEstado(EstadoCita.PROGRAMADA);
+		cita.setFechaHoraInicio(LocalDateTime.of(2026,9,11,10,0));
+
+		when(repositorioCitas.findById(1L))
+				.thenReturn(Optional.of(cita));
+
+		when(repositorioCitas.save(any(Cita.class)))
+				.thenAnswer(i -> i.getArgument(0));
+
+		// Act
+		ResultadoCancelacion resultado =
+				servicioCitas.cancelarCita(1L);
+
+		// Assert
+		assertEquals(0.0, resultado.getMontoPenalidad());
+		assertEquals(EstadoCita.CANCELADA, cita.getEstado());
+
+		verify(servicioNotificaciones)
+				.notificarCitaCancelada(cita);
+	}
+
+	@Test
+	@DisplayName("Cancelar con dos horas aplica penalidad")
+	void cancelarCon2Horas() {
+
+		// Arrange
+		when(proveedorFechaHora.ahora())
+				.thenReturn(LocalDateTime.of(2026,9,11,8,0));
+
+		Cita cita = new Cita();
+		cita.setId(1L);
+		cita.setEstado(EstadoCita.PROGRAMADA);
+		cita.setFechaHoraInicio(LocalDateTime.of(2026,9,11,10,0));
+
+		when(repositorioCitas.findById(1L))
+				.thenReturn(Optional.of(cita));
+
+		when(repositorioCitas.save(any(Cita.class)))
+				.thenAnswer(i -> i.getArgument(0));
+
+		// Act
+		ResultadoCancelacion resultado =
+				servicioCitas.cancelarCita(1L);
+
+		// Assert
+		assertEquals(50.0, resultado.getMontoPenalidad());
+	}
+
+	@Test
+	@DisplayName("Cancelar una cita atendida lanza CitaNoCancelableException")
+	void cancelarCitaAtendida() {
+
+		// Arrange
+		Cita cita = new Cita();
+		cita.setId(1L);
+		cita.setEstado(EstadoCita.ATENDIDA);
+
+		when(repositorioCitas.findById(1L))
+				.thenReturn(Optional.of(cita));
+
+		// Act + Assert
+		assertThrows(
+				CitaNoCancelableException.class,
+				() -> servicioCitas.cancelarCita(1L)
+		);
 	}
 }

@@ -1,15 +1,20 @@
 Feature: Gestion de citas del taller mecanico
 
-  # TODO: escribir aqui los 4 escenarios usando Given / When / Then / And:
-  #
-  # 1. Agendar un cambio de aceite de forma exitosa
-  #    (la cita queda PROGRAMADA y se notifica el agendamiento)
-  #
-  # 2. Rechazar una reparacion de motor en la tarde
-  #    (los servicios pesados solo se atienden entre las 08:00 y las 12:00)
-  #
-  # 3. Cancelar con penalidad por aviso tardio
-  #    (cancelar con menos de 24 horas aplica una penalidad de 50.00)
-  #
-  # 4. Rechazar un agendamiento por horario ocupado
-  #    (el mecanico ya tiene una cita programada que se superpone)
+  Scenario: Registrar exitosamente un mantenimiento ligero con otro mecánico
+    Given existe un mecánico disponible distinto al ocupado
+    And el vehículo tiene la placa "VEG-711"
+    When se registra una cita de MANTENIMIENTO_LIGERO para el 11/09/2026 a las 10:00
+    Then la cita queda PROGRAMADA
+    And se notifica la cita
+
+  Scenario: Intentar registrar una cita con un mecánico ocupado iniciando a las 11:00
+    Given existe un mecánico con una cita programada de 10:00 a 12:00
+    And el vehículo tiene la placa "VEG-711"
+    When se intenta registrar una cita para el 11/09/2026 a las 11:00
+    Then la operación es rechazada por traslape de horario
+
+  Scenario: Intentar registrar una cita con un mecánico ocupado iniciando a las 12:00
+    Given existe un mecánico con una cita programada de 10:00 a 12:00
+    And el vehículo tiene la placa "VEG-711"
+    When se intenta registrar una cita para el 11/09/2026 a las 12:00
+    Then la cita se registra correctamente
